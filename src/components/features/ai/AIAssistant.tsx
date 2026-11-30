@@ -1148,18 +1148,7 @@ export function AIAssistant({ isOpen, onOpenChange, projectId, currentTab, onCha
       status: 'draft'
     });
 
-    const updatedMessages = messages.map(msg => {
-      if (msg.type === 'chart-suggestions' && msg.chartSuggestions) {
-        return {
-          ...msg,
-          chartSuggestions: msg.chartSuggestions.filter(s => s.id !== previewChart.id)
-        };
-      }
-      return msg;
-    });
-    setMessages(updatedMessages);
-    setStoreMessages(updatedMessages);
-
+    // Keep the suggestion card: "Save for later" saves a draft but the chart stays in the suggestions.
     setPreviewChart(null);
   };
 
