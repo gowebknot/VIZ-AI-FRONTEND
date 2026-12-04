@@ -12,7 +12,7 @@
 
 # Start in development mode
 #CMD ["yarn", "dev", "--host", "0.0.0.0", "--port", "3000"]
-FROM node:18-alpine
+FROM node:22-alpine
 
 # Create non-root user
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
