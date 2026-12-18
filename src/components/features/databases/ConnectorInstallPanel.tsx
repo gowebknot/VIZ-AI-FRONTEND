@@ -22,6 +22,8 @@ interface ConnectorInstallPanelProps {
   gatewayAddress: string;
   token: string;
   install: ConnectorInstallSettings;
+  /** The database type the connector was created for; null before an older connector reports it. */
+  dialect?: string | null;
 }
 
 function CopyBox({ value, label, testId, block = false }: { value: string; label: string; testId: string; block?: boolean }) {
@@ -56,8 +58,8 @@ function CopyBox({ value, label, testId, block = false }: { value: string; label
   );
 }
 
-export function ConnectorInstallPanel({ connectorId, gatewayAddress, token, install }: ConnectorInstallPanelProps) {
-  const values = { connectorId, gatewayAddress };
+export function ConnectorInstallPanel({ connectorId, gatewayAddress, token, install, dialect }: ConnectorInstallPanelProps) {
+  const values = { connectorId, gatewayAddress, dialect };
 
   return (
     <div className="space-y-5">
@@ -95,9 +97,15 @@ export function ConnectorInstallPanel({ connectorId, gatewayAddress, token, inst
       </div>
 
       <ul className="list-disc pl-5 space-y-1 text-xs text-muted-foreground">
-        <li>
-          Set the database login on the container from your own secrets. It is never sent to VizAI. If your secret keeps the fields apart, set <code>PGHOST</code>, <code>PGUSER</code>, <code>PGPASSWORD</code> and <code>PGDATABASE</code> instead of <code>VIZAI_DATABASE_URL</code>. A read-only login is the safest choice.
-        </li>
+        {dialect === "oracle" ? (
+          <li data-testid="connector-login-hint">
+            Set the database login on the container from your own secrets. It is never sent to VizAI. <code>VIZAI_DATABASE_URL</code> takes an Oracle URL such as <code>oracle://…@host:1521/SERVICE_NAME</code>, and <code>VIZAI_DB_SCHEMAS</code> lists the schema owners to share. A login with only <code>CREATE SESSION</code> and <code>SELECT</code> on the shared tables is the safest choice. The connection to Oracle uses TLS unless you set <code>VIZAI_DB_TLS=false</code>.
+          </li>
+        ) : (
+          <li data-testid="connector-login-hint">
+            Set the database login on the container from your own secrets. It is never sent to VizAI. If your secret keeps the fields apart, set <code>PGHOST</code>, <code>PGUSER</code>, <code>PGPASSWORD</code> and <code>PGDATABASE</code> instead of <code>VIZAI_DATABASE_URL</code>. A read-only login is the safest choice.
+          </li>
+        )}
         <li>
           The container must be able to reach your database, and connect out to <code>{gatewayAddress}</code>. It needs no inbound port.
         </li>

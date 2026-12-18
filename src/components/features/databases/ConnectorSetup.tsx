@@ -22,7 +22,15 @@ import { Label } from "../../ui/label";
 import { GradientButton } from "../../shared/GradientButton";
 import { ConnectorInstallPanel } from "./ConnectorInstallPanel";
 import { connectorPhase } from "../../../utils/connectorInstall";
-import { API_BASE_URL, createConnector, getConnector, type ConnectorInfo, type CreatedConnector } from "../../../services/api";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../ui/select";
+import {
+  API_BASE_URL,
+  createConnector,
+  getConnector,
+  type ConnectorDialect,
+  type ConnectorInfo,
+  type CreatedConnector,
+} from "../../../services/api";
 
 export interface ConnectorSetupResult {
   connectionId: string;
@@ -60,6 +68,7 @@ function Step({ state, label, testId }: { state: StepState; label: string; testI
 
 export function ConnectorSetup({ projectId, onCreated, onFinished }: ConnectorSetupProps) {
   const [name, setName] = useState("");
+  const [dialect, setDialect] = useState<ConnectorDialect>("postgres");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedConnector | null>(null);
@@ -127,7 +136,7 @@ export function ConnectorSetup({ projectId, onCreated, onFinished }: ConnectorSe
     setError(null);
     setIsCreating(true);
     try {
-      const response = await createConnector(projectId, { connectionName: trimmed });
+      const response = await createConnector(projectId, { connectionName: trimmed, dialect });
       if (!response.success || !response.data) {
         setError(response.error?.message || "Could not create the connector.");
         return;
@@ -169,8 +178,16 @@ export function ConnectorSetup({ projectId, onCreated, onFinished }: ConnectorSe
 
         <div className="space-y-2">
           <Label htmlFor="connectorType">Database type</Label>
-          <Input id="connectorType" value="PostgreSQL" disabled className="h-12" />
-          <p className="text-xs text-muted-foreground">PostgreSQL is the only type supported for connectors so far.</p>
+          <Select value={dialect} onValueChange={(value) => setDialect(value as ConnectorDialect)}>
+            <SelectTrigger id="connectorType" data-testid="connector-type" className="h-12">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="postgres">PostgreSQL</SelectItem>
+              <SelectItem value="oracle">Oracle</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">The connector reads only this type of database. Create another connector for a different one.</p>
         </div>
 
         {error && (
@@ -212,6 +229,7 @@ export function ConnectorSetup({ projectId, onCreated, onFinished }: ConnectorSe
         gatewayAddress={created.gatewayAddress}
         token={created.token}
         install={created.install}
+        dialect={created.dialect}
       />
 
       <div className="rounded-lg border border-border p-4 space-y-3" data-testid="connector-status" data-phase={phase}>
