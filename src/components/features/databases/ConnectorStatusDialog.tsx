@@ -173,6 +173,7 @@ export function ConnectorStatusDialog({ open, onOpenChange, connectorId, name, o
               gatewayAddress={rotated.gatewayAddress}
               token={rotated.token}
               install={rotated.install}
+              dialect={info?.dialect}
             />
           </div>
         )}

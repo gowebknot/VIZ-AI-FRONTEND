@@ -11,9 +11,17 @@ import type { ConnectorInstallSettings } from "../services/api";
 export interface ConnectorValues {
   connectorId: string;
   gatewayAddress: string;
+  /** "postgres" or "oracle". An Oracle connector must be told which schemas to share. */
+  dialect?: string | null;
 }
 
 const CONTAINER_CA_PATH = "/etc/vizai/ca.pem";
+const ORACLE_SCHEMAS_HINT = "<schema owners to share, for example SALES>";
+
+/** Settings the connector needs for this database type, besides the database URL. */
+function dialectEnv(values: ConnectorValues): Array<[string, string]> {
+  return values.dialect === "oracle" ? [["VIZAI_DB_SCHEMAS", ORACLE_SCHEMAS_HINT]] : [];
+}
 
 function extraEnv(install: ConnectorInstallSettings): Array<[string, string]> {
   return install.env.map((entry) => {
@@ -41,6 +49,7 @@ export function composeSnippet(install: ConnectorInstallSettings, values: Connec
     `      VIZAI_CONNECTOR_ID: "${values.connectorId}"`,
     "      VIZAI_CONNECTOR_TOKEN: ${VIZAI_CONNECTOR_TOKEN}",
     "      VIZAI_DATABASE_URL: ${DATABASE_URL}",
+    ...dialectEnv(values).map(([name, value]) => `      ${name}: "${value}"`),
     ...env.map(([name, value]) => `      ${name}: "${value}"`),
     ...(ca ? ["    volumes:", `      - "${ca}:${CONTAINER_CA_PATH}:ro"`] : []),
   ].join("\n");
@@ -61,6 +70,7 @@ export function ecsContainerSnippet(install: ConnectorInstallSettings, values: C
       environment: [
         { name: "VIZAI_GATEWAY_ADDRESS", value: values.gatewayAddress },
         { name: "VIZAI_CONNECTOR_ID", value: values.connectorId },
+        ...dialectEnv(values).map(([name, value]) => ({ name, value })),
         ...extraEnv(install).map(([name, value]) => ({ name, value })),
       ],
       secrets: [

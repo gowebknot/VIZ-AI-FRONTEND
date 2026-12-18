@@ -4455,15 +4455,18 @@ const connectorFailure = (code: string, fallback: string, error: any) => ({
   error: { code, message: error?.message || fallback },
 });
 
+/** The databases a connector can read. */
+export type ConnectorDialect = 'postgres' | 'oracle';
+
 /** Create a connector and its datasource. The token is in the response only. */
 export const createConnector = async (
   projectId: string,
-  data: { connectionName: string }
+  data: { connectionName: string; dialect: ConnectorDialect }
 ): Promise<ApiResponse<CreatedConnector>> => {
   try {
     const response = await apiRequest<CreatedConnector>(`/api/v1/backend/connectors/projects/${projectId}`, {
       method: 'POST',
-      body: JSON.stringify({ connection_name: data.connectionName, consent_given: true }),
+      body: JSON.stringify({ connection_name: data.connectionName, consent_given: true, dialect: data.dialect }),
     });
     return { success: true, data: response };
   } catch (error: any) {
